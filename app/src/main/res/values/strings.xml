@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Крипто Виджет</string>
+    <string name="widget_title">КРИПТО</string>
+    <string name="widget_description">Цены BTC, ETH, XRP и SOL в долларах, графики за 24ч и 7д, PNL по вашим позициям.</string>
+</resources>

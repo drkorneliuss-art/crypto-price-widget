@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Светлая кромка стекла: яркая сверху (45%), почти прозрачная снизу (5%) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#73FFFFFF"
+        android:centerColor="#33FFFFFF"
+        android:endColor="#0DFFFFFF" />
+    <corners android:radius="@dimen/widget_corner_radius" />
+</shape>
