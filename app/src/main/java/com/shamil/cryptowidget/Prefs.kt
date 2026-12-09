@@ -73,6 +73,69 @@ class Prefs(context: Context) {
     private fun changeKey(c: Coin) = "chg_${c.name}"
     private fun closesKey(c: Coin, weekly: Boolean) = (if (weekly) "k7d_" else "k24h_") + c.name
 
+    // ---------- v1.1: настройки виджетов по appWidgetId ----------
+    fun widgetConfig(widgetId: Int): WidgetConfig? =
+        WidgetConfigJson.fromJson(sp.getString("wc_$widgetId", null))
+
+    fun saveWidgetConfig(widgetId: Int, c: WidgetConfig) {
+        sp.edit().putString("wc_$widgetId", WidgetConfigJson.toJson(c)).apply()
+    }
+
+    fun deleteWidgetConfig(widgetId: Int) {
+        sp.edit().remove("wc_$widgetId").apply()
+    }
+
+    // ---------- v1.1: котировки по ключу актива ----------
+    private fun k(prefix: String, key: String) = "q_${prefix}_$key"
+
+    fun saveQuote(key: String, price: Double, c1h: Double, c24h: Double, c7d: Double) {
+        sp.edit()
+            .putLong(k("p", key), price.toRawBits())
+            .putLong(k("1h", key), c1h.toRawBits())
+            .putLong(k("24h", key), c24h.toRawBits())
+            .putLong(k("7d", key), c7d.toRawBits())
+            .apply()
+    }
+
+    private fun d(name: String): Double = Double.fromBits(sp.getLong(name, Double.NaN.toRawBits()))
+
+    fun qPrice(key: String) = d(k("p", key))
+    fun q1h(key: String) = d(k("1h", key))
+    fun q24h(key: String) = d(k("24h", key))
+    fun q7d(key: String) = d(k("7d", key))
+
+    fun saveQuoteCloses(key: String, weekly: Boolean, closes: List<Double>) {
+        sp.edit().putString(k(if (weekly) "k7" else "k24", key), closes.joinToString(",")).apply()
+        if (weekly) sp.edit().putLong(k("k7t", key), System.currentTimeMillis()).apply()
+    }
+
+    fun quoteCloses(key: String, weekly: Boolean): List<Double> {
+        val s = sp.getString(k(if (weekly) "k7" else "k24", key), null) ?: return emptyList()
+        return s.split(',').mapNotNull { it.toDoubleOrNull() }
+    }
+
+    fun weekFetchedFor(key: String): Long = sp.getLong(k("k7t", key), 0L)
+
+    /** Источник золота, который реально ответил последним: binance / futures / coingecko. */
+    var goldSpotSourceUsed: String
+        get() = sp.getString("gold_src", "") ?: ""
+        set(v) = sp.edit().putString("gold_src", v).apply()
+
+    // ---------- v1.1: курсы валют ----------
+    fun fxRate(f: Fiat): Double? {
+        val v = d("fx_${f.code}")
+        return if (v.isNaN() || v <= 0) null else v
+    }
+
+    fun saveFxRates(m: Map<Fiat, Double>) {
+        val e = sp.edit()
+        for ((f, v) in m) e.putLong("fx_${f.code}", v.toRawBits())
+        e.putLong("fx_time", System.currentTimeMillis())
+        e.apply()
+    }
+
+    val fxFetchedMs: Long get() = sp.getLong("fx_time", 0L)
+
     companion object {
         val INTERVALS_SEC = listOf(30, 60, 120, 300, 600)
         const val DEFAULT_INTERVAL_SEC = 60

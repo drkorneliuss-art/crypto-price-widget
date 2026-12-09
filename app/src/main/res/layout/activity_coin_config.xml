@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.shamil.cryptowidget.AnimatedGradientView
+        android:id="@+id/bg_gradient"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="16dp"
+            android:paddingTop="40dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="32dp">
+
+            <TextView
+                android:id="@+id/cfg_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-light"
+                android:text="Настройка виджета"
+                android:textColor="#FFFFFFFF"
+                android:textSize="28sp" />
+
+            <TextView
+                style="@style/BodyText"
+                android:layout_marginTop="2dp"
+                android:text="Крипто: монета — от 1 до 10 активов в одном виджете" />
+
+            <!-- Предпросмотр -->
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="8dp"
+                android:text="Предпросмотр" />
+
+            <FrameLayout
+                android:id="@+id/cfg_preview_wrap"
+                android:layout_width="match_parent"
+                android:layout_height="250dp"
+                android:background="@drawable/preview_wallpaper">
+
+                <FrameLayout
+                    android:id="@+id/cfg_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_margin="10dp" />
+            </FrameLayout>
+
+            <!-- Количество слотов -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/glass_card_bg"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:text="Количество активов" />
+
+                <RadioGroup
+                    android:id="@+id/cfg_slot_presets"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/segment_group_bg"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <RadioButton android:id="@+id/slots_1" style="@style/Segment" android:checked="true" android:text="1" />
+                    <RadioButton android:id="@+id/slots_3" style="@style/Segment" android:text="3" />
+                    <RadioButton android:id="@+id/slots_5" style="@style/Segment" android:text="5" />
+                    <RadioButton android:id="@+id/slots_10" style="@style/Segment" android:text="10" />
+                </RadioGroup>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Другое (1–10):"
+                        android:textColor="#D9FFFFFF"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/slots_minus"
+                        style="@style/GlassButton"
+                        android:layout_width="48dp"
+                        android:layout_height="40dp"
+                        android:text="−" />
+
+                    <TextView
+                        android:id="@+id/slots_value"
+                        android:layout_width="44dp"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:text="1"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="18sp" />
+
+                    <Button
+                        android:id="@+id/slots_plus"
+                        style="@style/GlassButton"
+                        android:layout_width="48dp"
+                        android:layout_height="40dp"
+                        android:text="+" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cfg_slots"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- Стиль -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/glass_card_bg"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:text="Визуальный стиль" />
+
+                <GridLayout
+                    android:id="@+id/cfg_styles"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:columnCount="3" />
+            </LinearLayout>
+
+            <!-- Прозрачность и цвет -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/glass_card_bg"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:text="Прозрачность фона" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <SeekBar
+                        android:id="@+id/cfg_transparency"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:max="100" />
+
+                    <TextView
+                        android:id="@+id/cfg_transparency_value"
+                        android:layout_width="52dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:text="0%"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_marginTop="12dp"
+                    android:text="Цвет фона и акцент" />
+
+                <GridLayout
+                    android:id="@+id/cfg_colors"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:columnCount="4" />
+
+                <LinearLayout
+                    android:id="@+id/cfg_custom_block"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView android:layout_width="20dp" android:layout_height="wrap_content" android:text="H" android:textColor="#FFFFFFFF" />
+                        <SeekBar android:id="@+id/cfg_hue" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="360" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView android:layout_width="20dp" android:layout_height="wrap_content" android:text="S" android:textColor="#FFFFFFFF" />
+                        <SeekBar android:id="@+id/cfg_sat" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="60" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView android:layout_width="20dp" android:layout_height="wrap_content" android:text="V" android:textColor="#FFFFFFFF" />
+                        <SeekBar android:id="@+id/cfg_val" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="70" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/cfg_custom_hex"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:textColor="#D9FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/cfg_save"
+                style="@style/GlassButton"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/button_accent"
+                android:text="Сохранить" />
+
+            <Button
+                android:id="@+id/cfg_cancel"
+                style="@style/GlassButton"
+                android:layout_marginTop="8dp"
+                android:text="Отмена" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

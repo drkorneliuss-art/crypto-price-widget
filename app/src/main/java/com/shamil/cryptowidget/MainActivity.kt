@@ -6,6 +6,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,14 +14,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
-import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.RadioButton
 import android.widget.RadioGroup
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.Executors
@@ -30,33 +30,10 @@ class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private val ui = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    private var configureWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-
-    private class PreviewRow(
-        val coin: Coin,
-        val price: TextView,
-        val pnl: TextView,
-        val pct: TextView,
-        val spark24: SparklineView,
-        val spark7: SparklineView,
-        val priceAnim: AnimatedNumber,
-    )
-
-    private class PositionEditor(
-        val coin: Coin,
-        val open: Switch,
-        val qty: EditText,
-        val entry: EditText,
-        val longBtn: RadioButton,
-        val pnl: TextView,
-    )
-
-    private val previewRows = ArrayList<PreviewRow>()
-    private val editors = ArrayList<PositionEditor>()
 
     private val uiTicker = object : Runnable {
         override fun run() {
-            renderPreview(animate = true)
+            renderPreview()
             ui.postDelayed(this, 5_000)
         }
     }
@@ -65,24 +42,21 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
+        GlassBlur.blurBackground(findViewById(R.id.bg_gradient), 20f)
 
-        GlassBlur.blurBackground(findViewById(R.id.bg_gradient), 60f * resources.displayMetrics.density / 3f)
-
-        setupConfigureMode()
-        setupPreview()
         setupInterval()
-        setupPositions()
-        setupLook()
         setupBattery()
 
         findViewById<Button>(R.id.btn_refresh).setOnClickListener {
             it.isEnabled = false
+            val assets = WidgetRegistry.allAssets(this).ifEmpty { listOf(AssetCatalog.DEFAULT) }
             io.execute {
-                MarketData.refresh(this, forceCharts = true)
-                WidgetRenderer.updateAll(this)
+                QuoteRepository.refresh(this, assets, forceCharts = true)
+                CoinWidgetRenderer.updateAll(this)
                 ui.post {
                     it.isEnabled = true
-                    renderPreview(animate = true)
+                    renderPreview()
+                    renderWidgetList()
                 }
             }
         }
@@ -90,17 +64,16 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // если виджет уже добавлен — убеждаемся, что фоновая служба работает
-        // (на Android 12+ запуск из фона может быть запрещён, а из открытого приложения разрешён)
         PriceRefreshService.start(this)
-        renderPreview(animate = false)
+        renderWidgetList()
+        renderPreview()
         ui.postDelayed(uiTicker, 5_000)
-        // если данных ещё нет — загрузим сразу
-        if (prefs.lastUpdateMs == 0L) {
+        val assets = WidgetRegistry.allAssets(this).ifEmpty { listOf(AssetCatalog.DEFAULT) }
+        if (assets.any { prefs.qPrice(it.key).isNaN() }) {
             io.execute {
-                MarketData.refresh(this, forceCharts = true)
-                WidgetRenderer.updateAll(this)
-                ui.post { renderPreview(animate = true) }
+                QuoteRepository.refresh(this, assets)
+                CoinWidgetRenderer.updateAll(this)
+                ui.post { renderPreview(); renderWidgetList() }
             }
         }
     }
@@ -115,96 +88,89 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    // ---------------- Виджет-конфигуратор ----------------
-
-    private fun setupConfigureMode() {
-        configureWidgetId = intent?.getIntExtra(
-            AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
-        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (configureWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, configureWidgetId))
-            val done = findViewById<Button>(R.id.btn_done)
-            done.visibility = View.VISIBLE
-            done.setOnClickListener {
-                savePositions(showToast = false)
-                WidgetRenderer.updateAll(this)
-                PriceRefreshService.start(this)
-                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, configureWidgetId))
-                finish()
-            }
-        }
-    }
-
     // ---------------- Предпросмотр ----------------
 
-    private fun setupPreview() {
-        for (c in Coin.ALL) {
-            val s = c.name.lowercase()
-            val ids = when (c) {
-                Coin.BTC -> intArrayOf(R.id.prev_price_btc, R.id.prev_pnl_btc, R.id.prev_pct_btc, R.id.prev_spark_24h_btc, R.id.prev_spark_7d_btc)
-                Coin.ETH -> intArrayOf(R.id.prev_price_eth, R.id.prev_pnl_eth, R.id.prev_pct_eth, R.id.prev_spark_24h_eth, R.id.prev_spark_7d_eth)
-                Coin.XRP -> intArrayOf(R.id.prev_price_xrp, R.id.prev_pnl_xrp, R.id.prev_pct_xrp, R.id.prev_spark_24h_xrp, R.id.prev_spark_7d_xrp)
-                Coin.SOL -> intArrayOf(R.id.prev_price_sol, R.id.prev_pnl_sol, R.id.prev_pct_sol, R.id.prev_spark_24h_sol, R.id.prev_spark_7d_sol)
-            }
-            val price = findViewById<TextView>(ids[0])
-            previewRows.add(
-                PreviewRow(
-                    c, price,
-                    findViewById(ids[1]),
-                    findViewById(ids[2]),
-                    findViewById(ids[3]),
-                    findViewById(ids[4]),
-                    AnimatedNumber(price) { v -> Format.price(c, v) },
-                )
-            )
+    private fun renderPreview() {
+        val container = findViewById<FrameLayout>(R.id.main_preview)
+        val ids = WidgetRegistry.widgetIds(this)
+        val cfg = if (ids.isNotEmpty()) WidgetRegistry.config(this, ids[0]) else WidgetConfig()
+        container.removeAllViews()
+        val v = LayoutInflater.from(this).inflate(CoinWidgetRenderer.layoutFor(cfg), container, false)
+        container.addView(v)
+        val d = resources.displayMetrics.density
+        val wPx = if (container.width > 0) container.width else resources.displayMetrics.widthPixels - dp(52)
+        val hPx = if (container.height > 0) container.height else dp(210)
+        try {
+            CoinWidgetRenderer.bind(this, ViewSink(v), cfg, WidgetSize((wPx / d).toInt(), (hPx / d).toInt()))
+        } catch (e: Exception) {
+            android.util.Log.w("MainActivity", "preview failed", e)
         }
     }
 
-    private fun renderPreview(animate: Boolean) {
-        for (r in previewRows) {
-            val c = r.coin
-            r.priceAnim.set(prefs.price(c), animate)
-            val chg = prefs.changePct(c)
-            r.pct.text = Format.percent(chg)
-            r.pct.setBackgroundResource(
-                when {
-                    chg.isNaN() -> R.drawable.chip_neutral
-                    chg >= 0 -> R.drawable.chip_green
-                    else -> R.drawable.chip_red
-                }
-            )
-            val pnl = PnlMath.compute(prefs.price(c), prefs.position(c))
-            if (pnl != null) {
-                r.pnl.visibility = View.VISIBLE
-                r.pnl.text = Format.pnlLine(pnl)
-                r.pnl.setTextColor(WidgetRenderer.softColor(pnl.usd))
-            } else {
-                r.pnl.visibility = View.GONE
+    // ---------------- Список виджетов ----------------
+
+    private fun renderWidgetList() {
+        val container = findViewById<LinearLayout>(R.id.widgets_container)
+        container.removeAllViews()
+        val ids = WidgetRegistry.widgetIds(this)
+        findViewById<View>(R.id.widgets_empty).visibility = if (ids.isEmpty()) View.VISIBLE else View.GONE
+        ids.forEachIndexed { index, id ->
+            val cfg = WidgetRegistry.config(this, id)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.row_pill_bg)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
             }
-            r.spark24.setValues(prefs.closes(c, weekly = false))
-            r.spark7.setValues(prefs.closes(c, weekly = true))
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(8)
+            row.layoutParams = lp
+
+            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val names = cfg.slots.joinToString(", ") { s ->
+                s.asset.ticker + (if (s.position.isActive) (if (s.position.isLong) " (L)" else " (S)") else "")
+            }
+            info.addView(TextView(this).apply {
+                text = "Виджет ${index + 1} · ${cfg.slots.size} " + plural(cfg.slots.size)
+                setTextColor(Color.WHITE)
+                textSize = 15f
+            })
+            info.addView(TextView(this).apply {
+                text = names + " · " + VisualStyle.of(cfg.style).title
+                setTextColor(0xCCFFFFFF.toInt())
+                textSize = 12f
+            })
+            val pnl = WidgetRegistry.widgetPnl(this, cfg)
+            if (pnl.positions > 0) {
+                info.addView(TextView(this).apply {
+                    text = "PNL " + Format.usdSigned(pnl.usd)
+                    setTextColor(if (pnl.usd >= 0) 0xFF7BE3BB.toInt() else 0xFFFF9BAA.toInt())
+                    textSize = 12f
+                })
+            }
+            row.addView(info, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val edit = Button(this).apply {
+                text = "Изменить"
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                setBackgroundResource(R.drawable.button_glass)
+                setOnClickListener {
+                    startActivity(
+                        Intent(this@MainActivity, CoinConfigActivity::class.java)
+                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                            .putExtra(CoinConfigActivity.EXTRA_EDIT, true)
+                    )
+                }
+            }
+            row.addView(edit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(42)))
+            container.addView(row)
         }
-        val total = PnlSummary.total(prefs)
-        val totalView = findViewById<TextView>(R.id.prev_total)
-        if (total.count > 0) {
-            totalView.visibility = View.VISIBLE
-            totalView.text = "Итого PNL " + Format.usdSigned(total.usd)
-            totalView.setTextColor(WidgetRenderer.softColor(total.usd))
-        } else {
-            totalView.visibility = View.GONE
-        }
-        val time = Format.time(prefs.lastUpdateMs)
-        findViewById<TextView>(R.id.prev_status).text = when {
-            prefs.lastUpdateMs <= 0L && prefs.lastError -> "нет сети"
-            prefs.lastUpdateMs <= 0L -> "загрузка…"
-            prefs.lastError -> "нет сети · $time"
-            else -> "обновлено $time"
-        }
-        for (e in editors) {
-            val pnl = PnlMath.compute(prefs.price(e.coin), readEditor(e, quiet = true) ?: Position())
-            e.pnl.text = if (pnl != null) Format.pnlLine(pnl) else ""
-            if (pnl != null) e.pnl.setTextColor(WidgetRenderer.softColor(pnl.usd))
-        }
+    }
+
+    private fun plural(n: Int) = when {
+        n % 10 == 1 && n % 100 != 11 -> "актив"
+        n % 10 in 2..4 && n % 100 !in 12..14 -> "актива"
+        else -> "активов"
     }
 
     // ---------------- Интервал ----------------
@@ -229,102 +195,9 @@ class MainActivity : Activity() {
 
     private fun updateIntervalNote() {
         val sec = prefs.intervalSec
-        val note = findViewById<TextView>(R.id.interval_note)
-        note.text = if (sec == 30) {
-            "Сейчас: каждые 30 сек. Графики 24ч обновляются на каждом тике, 7д — не чаще раза в 5 минут. " +
-                "При 30 сек расход батареи и трафика выше (примерно 20–55 МБ в сутки)."
-        } else {
-            "Сейчас: каждые ${PriceRefreshService.intervalLabel(sec)}. Графики 24ч обновляются на каждом тике, 7д — не чаще раза в 5 минут."
-        }
-    }
-
-    // ---------------- Позиции (PNL) ----------------
-
-    private fun setupPositions() {
-        val container = findViewById<LinearLayout>(R.id.positions_container)
-        val inflater = LayoutInflater.from(this)
-        for (c in Coin.ALL) {
-            val v = inflater.inflate(R.layout.position_card, container, false)
-            val e = PositionEditor(
-                c,
-                v.findViewById(R.id.pos_open),
-                v.findViewById(R.id.pos_qty),
-                v.findViewById(R.id.pos_entry),
-                v.findViewById(R.id.pos_long),
-                v.findViewById(R.id.pos_pnl),
-            )
-            v.findViewById<TextView>(R.id.pos_ticker).text = c.ticker
-            val p = prefs.position(c)
-            e.open.isChecked = p.open
-            if (p.qty > 0) e.qty.setText(Format.qty(p.qty))
-            if (p.entry > 0) e.entry.setText(Format.qty(p.entry))
-            v.findViewById<RadioButton>(if (p.isLong) R.id.pos_long else R.id.pos_short).isChecked = true
-            editors.add(e)
-            container.addView(v)
-        }
-        findViewById<Button>(R.id.btn_save_positions).setOnClickListener { savePositions(showToast = true) }
-    }
-
-    /** Читает и проверяет поля позиции. null — ошибка ввода. */
-    private fun readEditor(e: PositionEditor, quiet: Boolean): Position? {
-        val open = e.open.isChecked
-        val qtyRaw = e.qty.text.toString()
-        val entryRaw = e.entry.text.toString()
-        val qty = PnlMath.parseDecimal(qtyRaw)
-        val entry = PnlMath.parseDecimal(entryRaw)
-        if (open) {
-            if (qty == null || qty <= 0.0) {
-                if (!quiet) e.qty.error = "Введите количество больше 0"
-                return null
-            }
-            if (entry == null || entry <= 0.0) {
-                if (!quiet) e.entry.error = "Введите цену входа больше 0"
-                return null
-            }
-        } else {
-            if (qtyRaw.isNotBlank() && (qty == null || qty < 0)) {
-                if (!quiet) e.qty.error = "Неверное число"
-                return null
-            }
-            if (entryRaw.isNotBlank() && (entry == null || entry < 0)) {
-                if (!quiet) e.entry.error = "Неверное число"
-                return null
-            }
-        }
-        return Position(open = open, qty = qty ?: 0.0, entry = entry ?: 0.0, isLong = e.longBtn.isChecked)
-    }
-
-    private fun savePositions(showToast: Boolean) {
-        val parsed = ArrayList<Pair<Coin, Position>>()
-        var ok = true
-        for (e in editors) {
-            val p = readEditor(e, quiet = false)
-            if (p == null) ok = false else parsed.add(e.coin to p)
-        }
-        if (!ok) {
-            if (showToast) Toast.makeText(this, "Проверьте введённые значения", Toast.LENGTH_SHORT).show()
-            return
-        }
-        for ((c, p) in parsed) prefs.savePosition(c, p)
-        WidgetRenderer.updateAll(this)
-        PriceRefreshService.rescheduleIfRunning(this)
-        renderPreview(animate = false)
-        if (showToast) Toast.makeText(this, "Позиции сохранены", Toast.LENGTH_SHORT).show()
-    }
-
-    // ---------------- Вид ----------------
-
-    private fun setupLook() {
-        val sw = findViewById<Switch>(R.id.switch_dynamic)
-        sw.isChecked = prefs.dynamicColor
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            sw.isEnabled = false
-            sw.alpha = 0.5f
-        }
-        sw.setOnCheckedChangeListener { _, checked ->
-            prefs.dynamicColor = checked
-            WidgetRenderer.updateAll(this)
-        }
+        findViewById<TextView>(R.id.interval_note).text =
+            "Сейчас: каждые ${PriceRefreshService.intervalLabel(sec)}. Цены, 1ч/24ч/7д %, PNL и графики 24ч обновляются на каждом тике, графики 7д — не чаще раза в 5 минут." +
+                if (sec == 30) " При 30 сек расход батареи и трафика выше." else ""
     }
 
     // ---------------- Батарея и уведомления ----------------
@@ -363,4 +236,6 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }

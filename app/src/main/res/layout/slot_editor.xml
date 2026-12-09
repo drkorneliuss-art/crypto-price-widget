@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:background="@drawable/row_pill_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/slot_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15sp" />
+
+    <!-- Быстрый выбор актива -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/slot_assets"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- Источник золота -->
+    <RadioGroup
+        android:id="@+id/slot_gold_source"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/segment_group_bg"
+        android:orientation="horizontal"
+        android:padding="3dp"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/slot_gold_spot"
+            style="@style/Segment"
+            android:checked="true"
+            android:text="Спот PAXGUSDT" />
+
+        <RadioButton
+            android:id="@+id/slot_gold_fut"
+            style="@style/Segment"
+            android:text="Фьючерс XAUUSDT" />
+    </RadioGroup>
+
+    <!-- Ручной ввод пары -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/slot_manual"
+            style="@style/Input"
+            android:hint="Другая пара, напр. DOT или DOTUSDT"
+            android:imeOptions="actionDone"
+            android:inputType="textCapCharacters" />
+
+        <Button
+            android:id="@+id/slot_check"
+            style="@style/GlassButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginLeft="8dp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:text="Проверить" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/slot_asset_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="#CCFFFFFF"
+        android:textSize="12sp" />
+
+    <EditText
+        android:id="@+id/slot_label"
+        style="@style/Input"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="0"
+        android:hint="Подпись (необязательно)"
+        android:inputType="text" />
+
+    <!-- Позиция -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Позиция открыта"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp" />
+
+        <Switch
+            android:id="@+id/slot_pos_open"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/slot_pos_block"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <RadioGroup
+            android:id="@+id/slot_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/segment_group_bg"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <RadioButton
+                android:id="@+id/slot_mode_qty"
+                style="@style/Segment"
+                android:checked="true"
+                android:text="Количество монет" />
+
+            <RadioButton
+                android:id="@+id/slot_mode_amount"
+                style="@style/Segment"
+                android:text="Потраченная сумма" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:id="@+id/slot_qty_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/slot_qty"
+                style="@style/Input"
+                android:layout_marginRight="8dp"
+                android:hint="Количество" />
+
+            <EditText
+                android:id="@+id/slot_entry_q"
+                style="@style/Input"
+                android:hint="Цена входа, $" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/slot_amount_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/slot_amount"
+                    style="@style/Input"
+                    android:layout_marginRight="8dp"
+                    android:hint="Потрачено" />
+
+                <EditText
+                    android:id="@+id/slot_entry_a"
+                    style="@style/Input"
+                    android:hint="Цена входа, $ за монету" />
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/slot_fiat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/segment_group_bg"
+                android:orientation="horizontal"
+                android:padding="3dp">
+
+                <RadioButton android:id="@+id/fiat_usd" style="@style/Segment" android:checked="true" android:text="USD" />
+                <RadioButton android:id="@+id/fiat_usdt" style="@style/Segment" android:text="USDT" />
+                <RadioButton android:id="@+id/fiat_rub" style="@style/Segment" android:text="RUB" />
+                <RadioButton android:id="@+id/fiat_eur" style="@style/Segment" android:text="EUR" />
+                <RadioButton android:id="@+id/fiat_tjs" style="@style/Segment" android:text="TJS" />
+            </RadioGroup>
+
+            <EditText
+                android:id="@+id/slot_fx"
+                style="@style/Input"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="0"
+                android:hint="Курс на момент покупки (валюта за 1 USD), необязательно" />
+        </LinearLayout>
+
+        <RadioGroup
+            android:id="@+id/slot_dir"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/segment_group_bg"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <RadioButton
+                android:id="@+id/slot_long"
+                style="@style/Segment"
+                android:background="@drawable/segment_long"
+                android:checked="true"
+                android:text="Long" />
+
+            <RadioButton
+                android:id="@+id/slot_short"
+                style="@style/Segment"
+                android:background="@drawable/segment_short"
+                android:text="Short" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/slot_derived"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFeatureSettings="tnum"
+            android:textColor="#D9FFFFFF"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

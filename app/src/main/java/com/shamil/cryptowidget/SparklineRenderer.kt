@@ -16,13 +16,16 @@ object SparklineRenderer {
     fun isUp(values: List<Double>): Boolean =
         values.size >= 2 && values.last() >= values.first()
 
-    fun render(values: List<Double>, widthPx: Int, heightPx: Int, density: Float): Bitmap {
+    fun render(
+        values: List<Double>, widthPx: Int, heightPx: Int, density: Float,
+        upColor: Int = GREEN, downColor: Int = RED, glow: Boolean = false,
+    ): Bitmap {
         val w = widthPx.coerceAtLeast(8)
         val h = heightPx.coerceAtLeast(8)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         if (values.size < 2) return bmp
         val canvas = Canvas(bmp)
-        val color = if (isUp(values)) GREEN else RED
+        val color = if (isUp(values)) upColor else downColor
 
         val pad = 2.5f * density
         val min = values.min()
@@ -64,6 +67,13 @@ object SparklineRenderer {
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
             this.color = color
+        }
+        if (glow) {
+            val glowPaint = Paint(linePaint).apply {
+                strokeWidth = 5f * density
+                this.color = withAlpha(color, 0x40)
+            }
+            canvas.drawPath(line, glowPaint)
         }
         canvas.drawPath(line, linePaint)
 

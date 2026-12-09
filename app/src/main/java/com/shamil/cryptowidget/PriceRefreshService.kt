@@ -32,12 +32,13 @@ class PriceRefreshService : Service() {
         override fun run() {
             val started = SystemClock.elapsedRealtime()
             try {
-                MarketData.refresh(this@PriceRefreshService)
+                val assets = WidgetRegistry.allAssets(this@PriceRefreshService)
+                if (assets.isNotEmpty()) QuoteRepository.refresh(this@PriceRefreshService, assets)
             } catch (e: Exception) {
                 Log.w(TAG, "refresh failed", e)
             }
             try {
-                WidgetRenderer.updateAll(this@PriceRefreshService)
+                CoinWidgetRenderer.updateAll(this@PriceRefreshService)
                 updateNotification()
             } catch (e: Exception) {
                 Log.w(TAG, "widget update failed", e)
@@ -80,7 +81,7 @@ class PriceRefreshService : Service() {
                 // сразу перерисовываем виджет и уведомление (без лишнего запроса в сеть),
                 // следующий сетевой тик — через новый интервал
                 try {
-                    WidgetRenderer.updateAll(this@PriceRefreshService)
+                    CoinWidgetRenderer.updateAll(this@PriceRefreshService)
                     updateNotification()
                 } catch (e: Exception) {
                     Log.w(TAG, "reschedule update failed", e)
@@ -142,12 +143,14 @@ class PriceRefreshService : Service() {
 
     private fun buildNotification(): Notification {
         val prefs = Prefs(this)
-        val total = PnlSummary.total(prefs)
+        val widgets = WidgetRegistry.widgetIds(this).size
+        val total = WidgetRegistry.totalPnl(this)
         val text = buildString {
             append("Обновление каждые ").append(intervalLabel(prefs.intervalSec))
             if (prefs.lastUpdateMs > 0) append(" · ").append(Format.time(prefs.lastUpdateMs))
             if (prefs.lastError) append(" · нет сети")
-            if (total.count > 0) append(" · Итого PNL ").append(Format.usdSigned(total.usd))
+            append(" · Виджетов: ").append(widgets)
+            if (total.positions > 0) append(" · Итого PNL ").append(Format.usdSigned(total.usd))
         }
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),

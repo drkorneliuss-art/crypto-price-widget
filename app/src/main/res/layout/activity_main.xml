@@ -37,502 +37,24 @@
                 android:layout_marginTop="2dp"
                 android:text="BTC · ETH · XRP · SOL — цены Binance на главном экране" />
 
-            <!-- Предпросмотр виджета -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
                 android:text="Предпросмотр виджета" />
 
+            <!-- Предпросмотр (первый установленный виджет) -->
             <FrameLayout
                 android:id="@+id/preview_card"
                 android:layout_width="match_parent"
-                android:layout_height="270dp"
-                android:background="@drawable/widget_glass_border"
-                android:padding="1dp">
+                android:layout_height="230dp"
+                android:background="@drawable/preview_wallpaper">
 
-                <LinearLayout
+                <FrameLayout
+                    android:id="@+id/main_preview"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/widget_glass_bg"
-                    android:orientation="vertical"
-                    android:paddingLeft="8dp"
-                    android:paddingTop="6dp"
-                    android:paddingRight="8dp"
-                    android:paddingBottom="5dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="4dp"
-                        android:paddingBottom="2dp">
-
-                        <TextView
-                            android:layout_width="36dp"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:letterSpacing="0.06"
-                            android:text="КРИПТО"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="9sp" />
-
-                        <TextView
-                            android:layout_width="98dp"
-                            android:layout_height="wrap_content" />
-
-                        <TextView
-                            android:layout_width="62dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginLeft="3dp"
-                            android:layout_marginRight="3dp"
-                            android:gravity="center"
-                            android:text="24ч %"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="9sp" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.1"
-                            android:gravity="center"
-                            android:text="24ч"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="9sp" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.1"
-                            android:gravity="center"
-                            android:text="7д"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="9sp" />
-                    </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="2dp"
-                android:background="@drawable/row_pill_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="8dp"
-                android:paddingRight="4dp">
-
-                <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:shadowColor="@color/text_shadow"
-                    android:shadowDy="1"
-                    android:shadowRadius="2"
-                    android:text="BTC"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <LinearLayout
-                    android:layout_width="98dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/prev_price_btc"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:text="—"
-                        android:textColor="@color/white"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/prev_pnl_btc"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textColor="@color/green_soft"
-                        android:textSize="9sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/prev_pct_btc"
-                    android:layout_width="62dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="3dp"
-                    android:layout_marginRight="3dp"
-                    android:background="@drawable/chip_neutral"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:gravity="center"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="—"
-                    android:textColor="@color/white"
-                    android:textSize="11sp" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_24h_btc"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_7d_btc"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="2dp"
-                android:background="@drawable/row_pill_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="8dp"
-                android:paddingRight="4dp">
-
-                <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:shadowColor="@color/text_shadow"
-                    android:shadowDy="1"
-                    android:shadowRadius="2"
-                    android:text="ETH"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <LinearLayout
-                    android:layout_width="98dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/prev_price_eth"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:text="—"
-                        android:textColor="@color/white"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/prev_pnl_eth"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textColor="@color/green_soft"
-                        android:textSize="9sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/prev_pct_eth"
-                    android:layout_width="62dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="3dp"
-                    android:layout_marginRight="3dp"
-                    android:background="@drawable/chip_neutral"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:gravity="center"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="—"
-                    android:textColor="@color/white"
-                    android:textSize="11sp" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_24h_eth"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_7d_eth"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="2dp"
-                android:background="@drawable/row_pill_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="8dp"
-                android:paddingRight="4dp">
-
-                <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:shadowColor="@color/text_shadow"
-                    android:shadowDy="1"
-                    android:shadowRadius="2"
-                    android:text="XRP"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <LinearLayout
-                    android:layout_width="98dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/prev_price_xrp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:text="—"
-                        android:textColor="@color/white"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/prev_pnl_xrp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textColor="@color/green_soft"
-                        android:textSize="9sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/prev_pct_xrp"
-                    android:layout_width="62dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="3dp"
-                    android:layout_marginRight="3dp"
-                    android:background="@drawable/chip_neutral"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:gravity="center"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="—"
-                    android:textColor="@color/white"
-                    android:textSize="11sp" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_24h_xrp"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_7d_xrp"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="2dp"
-                android:background="@drawable/row_pill_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="8dp"
-                android:paddingRight="4dp">
-
-                <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:shadowColor="@color/text_shadow"
-                    android:shadowDy="1"
-                    android:shadowRadius="2"
-                    android:text="SOL"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <LinearLayout
-                    android:layout_width="98dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/prev_price_sol"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:text="—"
-                        android:textColor="@color/white"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/prev_pnl_sol"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:shadowColor="@color/text_shadow"
-                        android:shadowDy="1"
-                        android:shadowRadius="2"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textColor="@color/green_soft"
-                        android:textSize="9sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/prev_pct_sol"
-                    android:layout_width="62dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="3dp"
-                    android:layout_marginRight="3dp"
-                    android:background="@drawable/chip_neutral"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:gravity="center"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="—"
-                    android:textColor="@color/white"
-                    android:textSize="11sp" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_24h_sol"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-
-                <com.shamil.cryptowidget.SparklineView
-                    android:id="@+id/prev_spark_7d_sol"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginLeft="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginRight="2dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_weight="1.1" />
-            </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="end|center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingLeft="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingRight="4dp">
-
-                        <TextView
-                            android:id="@+id/prev_total"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:singleLine="true"
-                            android:ellipsize="end"
-                            android:textColor="@color/white"
-                            android:textSize="11sp"
-                            android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/prev_status"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-light"
-                            android:singleLine="true"
-                            android:ellipsize="end"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-                </LinearLayout>
+                    android:layout_margin="10dp" />
             </FrameLayout>
 
             <Button
@@ -583,9 +105,9 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- PNL -->
+            <!-- Установленные виджеты -->
             <LinearLayout
-                android:id="@+id/card_pnl"
+                android:id="@+id/card_widgets"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -595,51 +117,19 @@
 
                 <TextView
                     style="@style/SectionTitle"
-                    android:text="PNL по позициям" />
+                    android:text="Мои виджеты" />
 
                 <TextView
+                    android:id="@+id/widgets_empty"
                     style="@style/BodyText"
                     android:layout_marginTop="4dp"
-                    android:text="Для каждой монеты укажите количество, цену входа в $ и направление (Long/Short), затем включите «Позиция открыта». Можно писать дробную часть через точку или запятую. Данные хранятся только на телефоне." />
+                    android:text="Виджетов пока нет. Добавьте «Крипто: монета» на главный экран (долгое нажатие → Виджеты). Можно добавить сколько угодно виджетов." />
 
                 <LinearLayout
-                    android:id="@+id/positions_container"
+                    android:id="@+id/widgets_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
-
-                <Button
-                    android:id="@+id/btn_save_positions"
-                    style="@style/GlassButton"
-                    android:background="@drawable/button_accent"
-                    android:layout_marginTop="12dp"
-                    android:text="Сохранить позиции" />
-            </LinearLayout>
-
-            <!-- Вид -->
-            <LinearLayout
-                android:id="@+id/card_look"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/glass_card_bg"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <Switch
-                    android:id="@+id/switch_dynamic"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Динамический цвет виджета (Android 12+)"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="15sp" />
-
-                <TextView
-                    style="@style/BodyText"
-                    android:layout_marginTop="4dp"
-                    android:textSize="12sp"
-                    android:text="Лёгкий оттенок стекла в цвет обоев (Material You)." />
             </LinearLayout>
 
             <!-- Батарея -->
@@ -693,10 +183,12 @@
                     android:layout_marginTop="4dp"
                     android:text="1. Долго нажмите на пустое место главного экрана.
 2. Выберите «Виджеты».
-3. Найдите «Крипто Виджет» и перетащите его на экран.
-4. При желании растяните виджет: на узком сначала скроется график 7д, затем 24ч.
+3. Найдите «Крипто: монета» и перетащите его на экран.
+4. Откроется настройка: выберите количество активов (1–10), активы, позиции, стиль, прозрачность и цвет.
+5. Повторите, чтобы добавить ещё виджеты — их может быть сколько угодно.
+6. Растяните виджет до нужного размера, вплоть до всего экрана.
 
-Нажатие на виджет обновляет цены сразу." />
+Нажатие на виджет или на ✎ открывает его настройку." />
             </LinearLayout>
 
             <Button

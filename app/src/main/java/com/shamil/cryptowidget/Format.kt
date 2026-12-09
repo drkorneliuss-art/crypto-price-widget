@@ -21,6 +21,31 @@ object Format {
     fun price(c: Coin, v: Double): String =
         if (v.isNaN()) "—" else "$" + df(c.priceDecimals).format(v)
 
+    /** Цена произвольного актива: чем меньше цена, тем больше знаков. */
+    fun priceAuto(v: Double): String {
+        if (v.isNaN()) return "—"
+        val a = Math.abs(v)
+        val dec = when {
+            a >= 1000 -> 2
+            a >= 1 -> 2
+            a >= 0.01 -> 4
+            a >= 0.0001 -> 6
+            else -> 8
+        }
+        // известные монеты
+        return "$" + df(dec).format(v)
+    }
+
+    fun priceFor(asset: Asset, v: Double): String {
+        if (v.isNaN()) return "—"
+        val dec = when (asset.ticker) {
+            "BTC", "ETH", "SOL", "BNB", "XAU" -> 2
+            "XRP" -> 4
+            else -> return priceAuto(v)
+        }
+        return "$" + df(dec).format(v)
+    }
+
     fun percent(v: Double, decimals: Int = 2): String {
         if (v.isNaN()) return "—"
         val sign = if (v > 0) "+" else if (v < 0) "−" else ""

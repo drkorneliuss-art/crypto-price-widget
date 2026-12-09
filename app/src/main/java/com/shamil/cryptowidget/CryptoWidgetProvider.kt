@@ -6,10 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 
+/** Провайдер виджета «Крипто: монета» (1–10 слотов). Тот же компонент, что и виджет v1.0. */
 class CryptoWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (id in appWidgetIds) WidgetRenderer.update(context, appWidgetManager, id)
+        for (id in appWidgetIds) CoinWidgetRenderer.update(context, appWidgetManager, id)
         PriceRefreshService.start(context)
     }
 
@@ -19,7 +20,12 @@ class CryptoWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        WidgetRenderer.update(context, appWidgetManager, appWidgetId)
+        CoinWidgetRenderer.update(context, appWidgetManager, appWidgetId)
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        val prefs = Prefs(context)
+        for (id in appWidgetIds) prefs.deleteWidgetConfig(id)
     }
 
     override fun onEnabled(context: Context) {
