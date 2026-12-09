@@ -24,7 +24,7 @@ def single(style, s):
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="+--------------------------------------+"
                 android:textColor="#6633FF66"
                 android:textSize="9sp" />
@@ -69,7 +69,7 @@ def single(style, s):
                 android:fontFamily="{f}"
                 android:letterSpacing="0.04"
                 {SHADOW}
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="BTC"
                 android:textColor="#FFFFFFFF"
                 android:textSize="15sp" />
@@ -89,9 +89,11 @@ def single(style, s):
                 android:textSize="10sp"
                 android:visibility="gone" />
 
-            <View
+            <!-- Распорка. ВАЖНО: в RemoteViews нельзя использовать обычный <View> —
+                 лаунчер не сможет загрузить виджет. Только разрешённые классы (TextView и т.п.). -->
+            <TextView
                 android:layout_width="0dp"
-                android:layout_height="0dp"
+                android:layout_height="1dp"
                 android:layout_weight="1" />
 
             <TextView
@@ -102,7 +104,7 @@ def single(style, s):
                 android:ellipsize="end"
                 android:fontFamily="{light}"
                 android:maxWidth="120dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp"
                 android:visibility="gone" />
@@ -134,7 +136,7 @@ def single(style, s):
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
                 {SHADOW}
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="—"
                 android:textColor="#FFFFFFFF"
                 android:textSize="28sp" />
@@ -204,7 +206,7 @@ def single(style, s):
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
                 {SHADOW}
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#FF7BE3BB"
                 android:textSize="14sp" />
 
@@ -218,7 +220,7 @@ def single(style, s):
                 android:fontFamily="{light}"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -308,7 +310,7 @@ def single(style, s):
             android:layout_height="wrap_content"
             android:fontFamily="{light}"
             android:gravity="end"
-            android:singleLine="true"
+            android:maxLines="1"
             android:textColor="#CCFFFFFF"
             android:textSize="10sp" />
     </LinearLayout>
@@ -345,7 +347,7 @@ def row(i, s):
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:fontFamily="{f}"
-                    android:singleLine="true"
+                    android:maxLines="1"
                     android:textColor="#FFFFFFFF"
                     android:textSize="12sp" />
 
@@ -355,7 +357,7 @@ def row(i, s):
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:fontFamily="{f}"
-                    android:singleLine="true"
+                    android:maxLines="1"
                     android:textColor="#AAFFFFFF"
                     android:textSize="8sp"
                     android:visibility="gone" />
@@ -371,12 +373,12 @@ def row(i, s):
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
                 android:paddingRight="4dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#FFFFFFFF"
                 android:textSize="12sp" 
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="7sp"
-                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeMaxTextSize="16sp"
                 android:autoSizeStepGranularity="0.5sp" />
 
             <TextView
@@ -386,10 +388,14 @@ def row(i, s):
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp" 
-                android:paddingLeft="3dp" />
+                android:paddingLeft="3dp" 
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeStepGranularity="0.5sp" />
 
             <TextView
                 android:id="@+id/r{i}_24h"
@@ -398,10 +404,14 @@ def row(i, s):
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp" 
-                android:paddingLeft="3dp" />
+                android:paddingLeft="3dp" 
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeStepGranularity="0.5sp" />
 
             <TextView
                 android:id="@+id/r{i}_7d"
@@ -410,10 +420,14 @@ def row(i, s):
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp" 
-                android:paddingLeft="3dp" />
+                android:paddingLeft="3dp" 
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeStepGranularity="0.5sp" />
 
             <TextView
                 android:id="@+id/r{i}_pnl"
@@ -424,12 +438,12 @@ def row(i, s):
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp" 
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="7sp"
-                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeMaxTextSize="16sp"
                 android:autoSizeStepGranularity="0.5sp" />
 
             <ImageView
@@ -465,6 +479,7 @@ def rows(style, s):
         android:scaleType="fitXY" />
 
     <LinearLayout
+        android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
@@ -488,7 +503,7 @@ def rows(style, s):
                 android:layout_weight="1"
                 android:fontFamily="{f}"
                 android:fontFeatureSettings="tnum"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#FFFFFFFF"
                 android:textSize="11sp" />
 
@@ -530,7 +545,7 @@ def rows(style, s):
                 android:textSize="9sp" 
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="7sp"
-                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeMaxTextSize="16sp"
                 android:autoSizeStepGranularity="0.5sp" />
 
             <TextView
@@ -578,7 +593,7 @@ def rows(style, s):
                 android:textSize="9sp" 
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="7sp"
-                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeMaxTextSize="16sp"
                 android:autoSizeStepGranularity="0.5sp" />
 
             <ImageView
@@ -598,7 +613,7 @@ def rows(style, s):
             android:fontFamily="{light}"
             android:gravity="end"
             android:paddingRight="6dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:textColor="#CCFFFFFF"
             android:textSize="9sp" />
     </LinearLayout>

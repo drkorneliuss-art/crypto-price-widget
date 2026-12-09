@@ -61,7 +61,12 @@ data class Slot(
     val asset: Asset = AssetCatalog.DEFAULT,
     val label: String = "",
     val position: SlotPosition = SlotPosition(),
+    /** v1.1.1: закрепить слот вверху многострочного виджета. */
+    val pinned: Boolean = false,
 )
+
+/** Порядок строк: сначала закреплённые (в исходном порядке), затем остальные. */
+fun List<Slot>.pinnedFirst(): List<Slot> = filter { it.pinned } + filter { !it.pinned }
 
 data class WidgetConfig(
     val slots: List<Slot> = listOf(Slot()),
@@ -71,6 +76,12 @@ data class WidgetConfig(
     val customColor: Int? = null,
     /** Визуальный стиль (тема) виджета. */
     val style: String = VisualStyles.DEFAULT_ID,
+    /** v1.1.1: шрифт (id из [WidgetFonts]), "style" — как задано стилем. */
+    val font: String = WidgetFonts.STYLE_ID,
+    /** v1.1.1: размер текста S / M / L. */
+    val textSize: String = TextSizes.DEFAULT,
+    /** v1.1.1: отступы compact / normal / airy. */
+    val density: String = Densities.DEFAULT,
 ) {
     val slotCount: Int get() = slots.size.coerceIn(1, 10)
 }
@@ -94,6 +105,7 @@ object WidgetConfigJson {
             so.put("pAmount", p.amount)
             so.put("pFiat", p.fiat.code)
             so.put("pFx", p.fxRate)
+            so.put("pinned", s.pinned)
             arr.put(so)
         }
         o.put("slots", arr)
@@ -101,6 +113,9 @@ object WidgetConfigJson {
         o.put("color", c.colorPreset)
         c.customColor?.let { o.put("custom", it) }
         o.put("style", c.style)
+        o.put("font", c.font)
+        o.put("textSize", c.textSize)
+        o.put("density", c.density)
         return o.toString()
     }
 
@@ -127,7 +142,7 @@ object WidgetConfigJson {
                     fiat = Fiat.of(so.optString("pFiat", "USD")),
                     fxRate = so.optDouble("pFx", 1.0),
                 )
-                slots.add(Slot(asset, so.optString("label", ""), pos))
+                slots.add(Slot(asset, so.optString("label", ""), pos, so.optBoolean("pinned", false)))
             }
             WidgetConfig(
                 slots = if (slots.isEmpty()) listOf(Slot()) else slots.take(10),
@@ -135,6 +150,9 @@ object WidgetConfigJson {
                 colorPreset = o.optString("color", ColorPresets.DEFAULT_ID),
                 customColor = if (o.has("custom")) o.getInt("custom") else null,
                 style = VisualStyles.normalize(o.optString("style", VisualStyles.DEFAULT_ID)),
+                font = WidgetFonts.normalize(o.optString("font", WidgetFonts.STYLE_ID)),
+                textSize = TextSizes.normalize(o.optString("textSize", TextSizes.DEFAULT)),
+                density = Densities.normalize(o.optString("density", Densities.DEFAULT)),
             )
         } catch (e: Exception) {
             null

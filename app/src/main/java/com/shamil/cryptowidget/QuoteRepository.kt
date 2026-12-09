@@ -25,37 +25,20 @@ object QuoteRepository {
             var anyOk = false
 
             if (spot.isNotEmpty()) {
-                val syms = spot.map { it.symbol }.distinct()
-                var d24 = QuoteClient.spotStats(syms, null)
-                var d1h = QuoteClient.spotStats(syms, "1h")
-                var d7d = QuoteClient.spotStats(syms, "7d")
-                // если пакетный запрос не удался — пробуем поштучно
-                val single24 = HashMap<String, JSONObject>()
-                if (d24 == null) {
-                    for (s in syms) QuoteClient.spotStatsSingle(s, null)?.let { single24[s] = it }
-                    if (single24.isNotEmpty()) d24 = single24
+                // v1.1.1: выбранная биржа, затем резервные; золото — в конце ещё и CoinGecko
+                var remaining: List<Asset> = spot
+                for (ex in Exchanges.order(prefs.exchange)) {
+                    if (remaining.isEmpty()) break
+                    val done = if (ex == Exchanges.BINANCE) refreshBinanceSpot(prefs, remaining, forceCharts)
+                    else refreshOtherSpot(prefs, ex, remaining, forceCharts)
+                    if (done.isNotEmpty()) anyOk = true
+                    remaining = remaining.filter { it.key !in done }
                 }
-                for (a in spot) {
-                    val o24 = d24?.get(a.symbol)
-                    val price = last(o24)
-                    if (!price.isNaN()) {
-                        val old1h = prefs.q1h(a.key)
-                        val old7d = prefs.q7d(a.key)
-                        val c1h = pct(d1h?.get(a.symbol)).let { if (it.isNaN()) old1h else it }
-                        val c7d = pct(d7d?.get(a.symbol)).let { if (it.isNaN()) old7d else it }
-                        prefs.saveQuote(a.key, price, c1h, pct(o24), c7d)
+                for (a in remaining) {
+                    if (a.gold && goldFromCoinGecko(prefs, a)) {
+                        prefs.saveSourceUsed(a.key, "coingecko")
                         anyOk = true
-                        if (a.gold) prefs.goldSpotSourceUsed = "binance"
-                    } else if (a.gold) {
-                        if (goldFromCoinGecko(prefs, a)) anyOk = true
                     }
-                }
-                for (a in spot) {
-                    if (a.gold && prefs.goldSpotSourceUsed == "coingecko" && !forceCharts) {
-                        // графики золота уже обновлены из CoinGecko
-                        continue
-                    }
-                    updateSpotCharts(prefs, a, forceCharts)
                 }
             }
 
@@ -67,6 +50,63 @@ object QuoteRepository {
             prefs.lastError = !anyOk
             return anyOk
         }
+    }
+
+    /** Binance: пакетные запросы 24ч / 1ч / 7д, при ошибке — поштучно. Возвращает ключи обновлённых активов. */
+    private fun refreshBinanceSpot(prefs: Prefs, spot: List<Asset>, forceCharts: Boolean): Set<String> {
+        val done = HashSet<String>()
+        val syms = spot.map { it.symbol }.distinct()
+        var d24 = QuoteClient.spotStats(syms, null)
+        val d1h = QuoteClient.spotStats(syms, "1h")
+        val d7d = QuoteClient.spotStats(syms, "7d")
+        if (d24 == null) {
+            val single24 = HashMap<String, JSONObject>()
+            for (s in syms) QuoteClient.spotStatsSingle(s, null)?.let { single24[s] = it }
+            if (single24.isNotEmpty()) d24 = single24
+        }
+        for (a in spot) {
+            val o24 = d24?.get(a.symbol)
+            val price = last(o24)
+            if (price.isNaN()) continue
+            val c1h = pct(d1h?.get(a.symbol)).let { if (it.isNaN()) prefs.q1h(a.key) else it }
+            val c7d = pct(d7d?.get(a.symbol)).let { if (it.isNaN()) prefs.q7d(a.key) else it }
+            prefs.saveQuote(a.key, price, c1h, pct(o24), c7d)
+            prefs.saveSourceUsed(a.key, Exchanges.BINANCE)
+            if (a.gold) prefs.goldSpotSourceUsed = "binance"
+            done.add(a.key)
+        }
+        for (a in spot) if (a.key in done) updateSpotCharts(prefs, a, forceCharts)
+        return done
+    }
+
+    /** Bybit / OKX: тикер поштучно, 1ч — по 5-минутным свечам, 7д — по 4-часовым. */
+    private fun refreshOtherSpot(prefs: Prefs, ex: String, spot: List<Asset>, forceCharts: Boolean): Set<String> {
+        val done = HashSet<String>()
+        for (a in spot) {
+            val t = try { Exchanges.ticker(ex, a.symbol) } catch (_: Exception) { null } ?: continue
+            var c1h = prefs.q1h(a.key)
+            Exchanges.klines(ex, a.symbol, Exchanges.KlineKind.M5x13)?.let { k ->
+                val v = ChangeMath.percent(t.price, k.firstOpen)
+                if (!v.isNaN()) c1h = v
+            }
+            var c7d = prefs.q7d(a.key)
+            Exchanges.klines(ex, a.symbol, Exchanges.KlineKind.H1x24)?.let {
+                if (it.closes.size >= 2) prefs.saveQuoteCloses(a.key, false, it.closes)
+            }
+            val age = System.currentTimeMillis() - prefs.weekFetchedFor(a.key)
+            if (forceCharts || prefs.quoteCloses(a.key, true).size < 2 || age >= WEEK_MIN_INTERVAL_MS || c7d.isNaN()) {
+                Exchanges.klines(ex, a.symbol, Exchanges.KlineKind.H4x42)?.let {
+                    if (it.closes.size >= 2) {
+                        prefs.saveQuoteCloses(a.key, true, it.closes)
+                        c7d = ChangeMath.sevenDayFromKlines(it.firstOpen, t.price)
+                    }
+                }
+            }
+            prefs.saveQuote(a.key, t.price, c1h, t.change24hPct, c7d)
+            prefs.saveSourceUsed(a.key, ex)
+            done.add(a.key)
+        }
+        return done
     }
 
     private fun updateSpotCharts(prefs: Prefs, a: Asset, force: Boolean) {
@@ -131,6 +171,7 @@ object QuoteRepository {
             }
         }
         prefs.saveQuote(a.key, price, c1h, pct(o), c7d)
+        prefs.saveSourceUsed(a.key, "binance-futures")
         return true
     }
 }

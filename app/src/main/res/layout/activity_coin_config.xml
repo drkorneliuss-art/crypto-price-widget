@@ -153,6 +153,71 @@
                     android:columnCount="3" />
             </LinearLayout>
 
+            <!-- v1.1.1: текст и отступы -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/glass_card_bg"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:text="Шрифт" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/cfg_fonts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_marginTop="14dp"
+                    android:text="Размер текста" />
+
+                <RadioGroup
+                    android:id="@+id/cfg_text_size"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/segment_group_bg"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <RadioButton android:id="@+id/ts_s" style="@style/Segment" android:text="S" />
+                    <RadioButton android:id="@+id/ts_m" style="@style/Segment" android:text="M" android:checked="true" />
+                    <RadioButton android:id="@+id/ts_l" style="@style/Segment" android:text="L" />
+                </RadioGroup>
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_marginTop="14dp"
+                    android:text="Отступы" />
+
+                <RadioGroup
+                    android:id="@+id/cfg_density"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/segment_group_bg"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <RadioButton android:id="@+id/den_compact" style="@style/Segment" android:text="Компактно" />
+                    <RadioButton android:id="@+id/den_normal" style="@style/Segment" android:text="Обычно" android:checked="true" />
+                    <RadioButton android:id="@+id/den_airy" style="@style/Segment" android:text="Просторно" />
+                </RadioGroup>
+            </LinearLayout>
+
             <!-- Прозрачность и цвет -->
             <LinearLayout
                 android:layout_width="match_parent"

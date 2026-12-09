@@ -13,3 +13,4 @@ build/
 *.jks
 *.pass
 __pycache__/
+snapshots-raw/

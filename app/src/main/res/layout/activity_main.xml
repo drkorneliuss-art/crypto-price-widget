@@ -35,7 +35,7 @@
             <TextView
                 style="@style/BodyText"
                 android:layout_marginTop="2dp"
-                android:text="BTC · ETH · XRP · SOL — цены Binance на главном экране" />
+                android:text="Цены криптовалют и золота на главном экране" />
 
             <TextView
                 style="@style/SectionTitle"
@@ -103,6 +103,83 @@
                     style="@style/BodyText"
                     android:layout_marginTop="8dp"
                     android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- v1.1.1: источник данных и эффекты обновления -->
+            <LinearLayout
+                android:id="@+id/card_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/glass_card_bg"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:text="Биржа-источник" />
+
+                <TextView
+                    style="@style/BodyText"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="Откуда брать спотовые цены и графики. Если биржа не ответила или не знает пару — берётся следующая (Binance → Bybit → OKX), для золота ещё CoinGecko." />
+
+                <RadioGroup
+                    android:id="@+id/exchange_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/segment_group_bg"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <RadioButton android:id="@+id/ex_binance" style="@style/Segment" android:text="Binance" android:checked="true" />
+                    <RadioButton android:id="@+id/ex_bybit" style="@style/Segment" android:text="Bybit" />
+                    <RadioButton android:id="@+id/ex_okx" style="@style/Segment" android:text="OKX" />
+                </RadioGroup>
+
+                <Switch
+                    android:id="@+id/sw_anim"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Подсветка цены при обновлении"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="14sp" />
+
+                <Switch
+                    android:id="@+id/sw_sound"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Звук при обновлении"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- v1.1.1: алерты и история PNL -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_alerts"
+                    style="@style/GlassButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginRight="6dp"
+                    android:text="Алерты по цене" />
+
+                <Button
+                    android:id="@+id/btn_pnl_history"
+                    style="@style/GlassButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginLeft="6dp"
+                    android:text="История PNL" />
             </LinearLayout>
 
             <!-- Установленные виджеты -->

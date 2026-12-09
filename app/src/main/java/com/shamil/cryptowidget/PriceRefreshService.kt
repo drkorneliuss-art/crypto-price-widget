@@ -31,19 +31,37 @@ class PriceRefreshService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             val started = SystemClock.elapsedRealtime()
+            val ctx = this@PriceRefreshService
+            val prefs = Prefs(ctx)
+            var ok = false
+            val assets = try {
+                (WidgetRegistry.allAssets(ctx) + PriceAlerts.activeAssets(ctx)).distinctBy { it.key }
+            } catch (e: Exception) { emptyList() }
+            // цены до обновления — для подсветки направления
+            val before = assets.associate { it.key to prefs.qPrice(it.key) }
             try {
-                val assets = WidgetRegistry.allAssets(this@PriceRefreshService)
-                if (assets.isNotEmpty()) QuoteRepository.refresh(this@PriceRefreshService, assets)
+                if (assets.isNotEmpty()) ok = QuoteRepository.refresh(ctx, assets)
             } catch (e: Exception) {
                 Log.w(TAG, "refresh failed", e)
             }
+            try { PriceAlerts.check(ctx) } catch (e: Exception) { Log.w(TAG, "alerts failed", e) }
+            try { PnlHistory.maybeRecord(ctx) } catch (e: Exception) { Log.w(TAG, "pnl history failed", e) }
             try {
-                CoinWidgetRenderer.updateAll(this@PriceRefreshService)
+                if (ok && prefs.refreshAnimation) {
+                    CoinWidgetRenderer.flash = RefreshEffects.directions(before) { prefs.qPrice(it) }
+                    CoinWidgetRenderer.updateAll(ctx)
+                    // через 0,7 с — обычный вид
+                    handler.postDelayed(unflash, 700)
+                } else {
+                    CoinWidgetRenderer.flash = emptyMap()
+                    CoinWidgetRenderer.updateAll(ctx)
+                }
+                if (ok && prefs.refreshSound) RefreshEffects.beep()
                 updateNotification()
             } catch (e: Exception) {
                 Log.w(TAG, "widget update failed", e)
             }
-            val intervalMs = Prefs(this@PriceRefreshService).intervalSec * 1000L
+            val intervalMs = prefs.intervalSec * 1000L
             val spent = SystemClock.elapsedRealtime() - started
             val delay = (intervalMs - spent).coerceAtLeast(1_000L)
             nextTickAt = SystemClock.elapsedRealtime() + delay
@@ -51,8 +69,14 @@ class PriceRefreshService : Service() {
         }
     }
 
+    private val unflash = Runnable {
+        CoinWidgetRenderer.flash = emptyMap()
+        try { CoinWidgetRenderer.updateAll(this@PriceRefreshService) } catch (e: Exception) { Log.w(TAG, "unflash failed", e) }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        running = true
         thread = HandlerThread("crypto-refresh").also { it.start() }
         handler = Handler(thread.looper)
         createChannel()
@@ -90,8 +114,8 @@ class PriceRefreshService : Service() {
                 handler.postDelayed(tick, intervalMs)
             }
             else -> {
-                if (!hasWidgets(this)) {
-                    // виджетов нет (например, перезапуск после удаления) — служба не нужна
+                if (!shouldRun(this)) {
+                    // нет ни виджетов, ни активных алертов — служба не нужна
                     stopSelf()
                     return START_NOT_STICKY
                 }
@@ -105,6 +129,7 @@ class PriceRefreshService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         loopRunning = false
         handler.removeCallbacksAndMessages(null)
         thread.quitSafely()
@@ -150,6 +175,8 @@ class PriceRefreshService : Service() {
             if (prefs.lastUpdateMs > 0) append(" · ").append(Format.time(prefs.lastUpdateMs))
             if (prefs.lastError) append(" · нет сети")
             append(" · Виджетов: ").append(widgets)
+            val alerts = try { PriceAlerts.list(this@PriceRefreshService).count { it.enabled } } catch (e: Exception) { 0 }
+            if (alerts > 0) append(" · Алертов: ").append(alerts)
             if (total.positions > 0) append(" · Итого PNL ").append(Format.usdSigned(total.usd))
         }
         val open = PendingIntent.getActivity(
@@ -203,20 +230,27 @@ class PriceRefreshService : Service() {
             AppWidgetManager.getInstance(context)
                 .getAppWidgetIds(ComponentName(context, CryptoWidgetProvider::class.java)).isNotEmpty()
 
-        /** Запускает службу, если на экране есть хотя бы один виджет. */
+        /** Служба нужна, если есть хотя бы один виджет или активный алерт по цене. */
+        fun shouldRun(context: Context): Boolean =
+            hasWidgets(context) || try { PriceAlerts.hasActive(context) } catch (e: Exception) { false }
+
+        @Volatile var running = false
+            private set
+
+        /** Запускает службу, если есть виджеты или алерты. */
         fun start(context: Context) {
-            if (!hasWidgets(context)) return
+            if (!shouldRun(context)) return
             send(context, null)
         }
 
         fun refreshNow(context: Context) = send(context, ACTION_REFRESH_NOW)
         fun reschedule(context: Context) {
-            if (hasWidgets(context)) send(context, ACTION_RESCHEDULE)
+            if (shouldRun(context)) send(context, ACTION_RESCHEDULE)
         }
 
         /** Обновить текст уведомления / цикл сразу после изменения настроек. */
         fun rescheduleIfRunning(context: Context) {
-            if (hasWidgets(context)) send(context, ACTION_RESCHEDULE)
+            if (shouldRun(context)) send(context, ACTION_RESCHEDULE)
         }
 
         private fun send(context: Context, action: String?) {

@@ -40,7 +40,7 @@
                 android:shadowColor="#66000000"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="BTC"
                 android:textColor="#FFFFFFFF"
                 android:textSize="15sp" />
@@ -60,9 +60,11 @@
                 android:textSize="10sp"
                 android:visibility="gone" />
 
-            <View
+            <!-- Распорка. ВАЖНО: в RemoteViews нельзя использовать обычный <View> —
+                 лаунчер не сможет загрузить виджет. Только разрешённые классы (TextView и т.п.). -->
+            <TextView
                 android:layout_width="0dp"
-                android:layout_height="0dp"
+                android:layout_height="1dp"
                 android:layout_weight="1" />
 
             <TextView
@@ -73,7 +75,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-condensed"
                 android:maxWidth="120dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp"
                 android:visibility="gone" />
@@ -107,7 +109,7 @@
                 android:shadowColor="#66000000"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="—"
                 android:textColor="#FFFFFFFF"
                 android:textSize="28sp" />
@@ -179,7 +181,7 @@
                 android:shadowColor="#66000000"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#FF7BE3BB"
                 android:textSize="14sp" />
 
@@ -193,7 +195,7 @@
                 android:fontFamily="sans-serif-condensed"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -283,7 +285,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-condensed"
             android:gravity="end"
-            android:singleLine="true"
+            android:maxLines="1"
             android:textColor="#CCFFFFFF"
             android:textSize="10sp" />
     </LinearLayout>

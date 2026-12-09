@@ -29,19 +29,79 @@ object CoinWidgetRenderer {
         for (id in WidgetRegistry.widgetIds(context)) update(context, mgr, id)
     }
 
+    /**
+     * Подсветка цен после обновления (v1.1.1): ключ актива → направление (+1 рост, −1 падение, 0 без изменений).
+     * Задаётся службой на ~0,7 с, затем виджет перерисовывается без подсветки.
+     */
+    @Volatile var flash: Map<String, Int> = emptyMap()
+
+    /** Разметки, которые уже успешно применились в нашем процессе (проверка RemoteViews.apply). */
+    private val validated = java.util.Collections.synchronizedSet(HashSet<Int>())
+
+    /** Лимит на все битмапы одного обновления (фон + графики), байт. Держим заметно ниже 1 МБ. */
+    const val BITMAP_BUDGET_BYTES = 900_000L
+
     fun update(context: Context, mgr: AppWidgetManager, widgetId: Int) {
-        try {
-            val cfg = WidgetRegistry.config(context, widgetId)
-            val size = sizeOf(context, mgr.getAppWidgetOptions(widgetId))
-            val style = VisualStyle.of(cfg.style)
-            val layout = if (cfg.slots.size <= 1) style.singleLayout else style.rowsLayout
-            val rv = RemoteViews(context.packageName, layout)
-            bind(context, RemoteViewsSink(rv), cfg, size)
-            attachClicks(context, rv, widgetId)
-            mgr.updateAppWidget(widgetId, rv)
-        } catch (e: Exception) {
-            android.util.Log.w("CoinWidgetRenderer", "update failed", e)
+        val cfg = try { WidgetRegistry.config(context, widgetId) } catch (e: Exception) { WidgetConfig() }
+        val size = try { sizeOf(context, mgr.getAppWidgetOptions(widgetId)) } catch (e: Exception) { WidgetSize(250, 110) }
+        // 1) полный вид; 2) без картинок; 3) упрощённая разметка — чтобы не было «Не удалось загрузить виджет»
+        val attempts = listOf<() -> RemoteViews>(
+            { build(context, cfg, size, widgetId, images = true) },
+            { build(context, cfg, size, widgetId, images = false) },
+            { buildFallback(context, cfg, widgetId) },
+        )
+        for ((i, make) in attempts.withIndex()) {
+            try {
+                val rv = make()
+                mgr.updateAppWidget(widgetId, rv)
+                if (i > 0) android.util.Log.w(TAG, "widget $widgetId: использован запасной вариант #$i")
+                return
+            } catch (e: Throwable) {
+                android.util.Log.w(TAG, "update attempt #$i failed for widget $widgetId", e)
+            }
         }
+    }
+
+    private const val TAG = "CoinWidgetRenderer"
+
+    /** Собирает RemoteViews; при первой встрече разметки проверяет её через apply() в нашем процессе. */
+    internal fun build(context: Context, cfg: WidgetConfig, size: WidgetSize, widgetId: Int, images: Boolean): RemoteViews {
+        val layout = layoutFor(cfg)
+        val rv = RemoteViews(context.packageName, layout)
+        val sink = RemoteViewsSink(rv)
+        bind(context, if (images) sink else NoImageSink(sink), cfg, size)
+        if (sink.bitmapBytes > BITMAP_BUDGET_BYTES * 2) error("bitmaps too large: ${sink.bitmapBytes}")
+        attachClicks(context, rv, widgetId)
+        if (layout !in validated) {
+            validate(context, rv)
+            validated.add(layout)
+        }
+        return rv
+    }
+
+    /**
+     * Проверка: применяем RemoteViews к временному контейнеру так же, как это делает лаунчер
+     * (тот же фильтр разрешённых классов и те же действия). Ошибка → запасной вариант.
+     */
+    private fun validate(context: Context, rv: RemoteViews) {
+        if (android.os.Looper.myLooper() == null) return
+        val parent = android.widget.FrameLayout(context.applicationContext)
+        rv.apply(context.applicationContext, parent)
+    }
+
+    /** Простейший вид: только текст, без картинок и сложной разметки. */
+    internal fun buildFallback(context: Context, cfg: WidgetConfig, widgetId: Int): RemoteViews {
+        val prefs = Prefs(context)
+        val rv = RemoteViews(context.packageName, R.layout.ws_fallback)
+        val lines = cfg.slots.pinnedFirst().take(10).joinToString("\n") { s ->
+            val a = s.asset
+            a.ticker + "  " + Format.priceFor(a, prefs.qPrice(a.key)) + "  " + Format.percent(prefs.q24h(a.key))
+        }
+        rv.setTextViewText(WIds.fb_title, if (cfg.slots.size <= 1) cfg.slots.firstOrNull()?.asset?.displayName ?: "Крипто: монета" else "Крипто · ${cfg.slots.size}")
+        rv.setTextViewText(WIds.fb_body, lines)
+        rv.setTextViewText(WIds.status_time, if (prefs.lastUpdateMs > 0) "обновлено " + Format.time(prefs.lastUpdateMs) else "загрузка…")
+        attachClicks(context, rv, widgetId, withEdit = false)
+        return rv
     }
 
     fun layoutFor(cfg: WidgetConfig): Int {
@@ -65,7 +125,7 @@ object CoinWidgetRenderer {
         return WidgetSize(w, h)
     }
 
-    private fun attachClicks(context: Context, rv: RemoteViews, widgetId: Int) {
+    private fun attachClicks(context: Context, rv: RemoteViews, widgetId: Int, withEdit: Boolean = true) {
         val edit = Intent(context, CoinConfigActivity::class.java)
             .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -76,21 +136,28 @@ object CoinWidgetRenderer {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         rv.setOnClickPendingIntent(WIds.widget_root, pi)
-        rv.setOnClickPendingIntent(WIds.btn_edit, pi)
+        if (withEdit) rv.setOnClickPendingIntent(WIds.btn_edit, pi)
     }
 
     /** Заполняет любой sink (виджет или предпросмотр). */
-    fun bind(context: Context, sink: WidgetSink, cfg: WidgetConfig, size: WidgetSize) {
+    fun bind(context: Context, rawSink: WidgetSink, cfg: WidgetConfig, size: WidgetSize) {
         val prefs = Prefs(context)
         val theme = StyleThemes.resolve(context, cfg)
         val density = context.resources.displayMetrics.density
+        // шрифт и размер текста — через span'ы (RemoteViews не умеет менять Typeface)
+        val sink: WidgetSink = StyledSink(rawSink, WidgetFonts.of(cfg.font).family, TextSizes.scale(cfg.textSize), WIds.autoSizeIds)
+        // отступы
+        val pad = Densities.paddingDp(cfg.density, cfg.slots.size <= 1)
+        sink.padding(WIds.content, (pad[0] * density).toInt(), (pad[1] * density).toInt(), (pad[2] * density).toInt(), (pad[3] * density).toInt())
 
         // фон
         // фон — гладкие градиенты, поэтому маленький битмап, растянутый fitXY, экономит память RemoteViews
-        val scale = 0.6f
-        val bw = (size.wDp * scale).toInt().coerceIn(60, 420)
-        val bh = (size.hDp * scale).toInt().coerceIn(40, 420)
-        sink.image(WIds.bg_image, BackgroundRenderer.render(theme, cfg.transparency, bw, bh, scale))
+        val scale = 0.5f
+        val bw = (size.wDp * scale).toInt().coerceIn(60, 360)
+        val bh = (size.hDp * scale).toInt().coerceIn(40, 360)
+        val bg = BackgroundRenderer.render(theme, cfg.transparency, bw, bh, scale)
+        sink.image(WIds.bg_image, bg)
+        chartBudget = (BITMAP_BUDGET_BYTES - bg.byteCount).coerceAtLeast(120_000L)
 
         if (cfg.slots.size <= 1) bindSingle(context, sink, cfg, size, theme)
         else bindRows(context, sink, cfg, size, theme)
@@ -102,7 +169,11 @@ object CoinWidgetRenderer {
             prefs.lastError -> "нет сети · $time"
             else -> "обновлено $time"
         }
-        sink.text(WIds.status_time, if (theme.style == VisualStyle.TERMINAL) "[$status]" else status)
+        val statusFull = if (cfg.slots.size <= 1 && hide24hChip(size)) {
+            val a = cfg.slots.firstOrNull()?.asset ?: AssetCatalog.DEFAULT
+            "24ч " + Format.percent(prefs.q24h(a.key)) + " · " + (if (prefs.lastUpdateMs > 0) time else status)
+        } else status
+        sink.text(WIds.status_time, if (theme.style == VisualStyle.TERMINAL) "[$statusFull]" else statusFull)
         sink.textColor(WIds.status_time, theme.textSecondary)
         sink.textColor(WIds.btn_edit, theme.textSecondary)
     }
@@ -110,6 +181,35 @@ object CoinWidgetRenderer {
     private fun pctText(prefix: String, v: Double, terminal: Boolean): String {
         val p = Format.percent(v)
         return if (prefix.isEmpty()) p else "$prefix $p"
+    }
+
+    /** На очень узком одиночном виджете чип 24ч убирается, а 24ч % показывается в строке статуса. */
+    internal fun hide24hChip(size: WidgetSize) = size.wDp < 200
+
+    /** Средняя ширина цифры в долях кегля для системных семейств. */
+    internal fun charWidthFactor(family: String?): Float = when (family) {
+        "monospace" -> 0.62f
+        "sans-serif-condensed" -> 0.47f
+        "sans-serif-light" -> 0.53f
+        "serif" -> 0.56f
+        else -> 0.57f
+    }
+
+    /** Кегль цены: не больше [maxSp] и такой, чтобы текст влез в [availDp] (с учётом множителя размера текста). */
+    internal fun fitPriceSp(text: String, availDp: Int, maxSp: Float, family: String?, scale: Float): Float {
+        val chars = text.length.coerceAtLeast(1)
+        val fit = availDp / (chars * charWidthFactor(family) * scale)
+        return minOf(maxSp, fit).coerceIn(11f, 44f)
+    }
+
+    /** Цвет подсветки цены сразу после обновления (если включена анимация). */
+    private fun flashColor(key: String, theme: StyleTheme): Int? {
+        val d = flash[key] ?: return null
+        return when {
+            d > 0 -> theme.up
+            d < 0 -> theme.down
+            else -> theme.accent
+        }
     }
 
     private fun pctColor(v: Double, theme: StyleTheme): Int = when {
@@ -147,16 +247,22 @@ object CoinWidgetRenderer {
 
         val price = prefs.qPrice(a.key)
         sink.text(WIds.s_price, Format.priceFor(a, price))
-        sink.textColor(WIds.s_price, theme.textPrimary)
-        sink.textSizeSp(WIds.s_price, when {
-            size.wDp < 160 -> 18f
+        sink.textColor(WIds.s_price, flashColor(a.key, theme) ?: theme.textPrimary)
+        // размер цены: по уровню размера, но так, чтобы цена влезла рядом с чипами (без «…»)
+        val show1h = size.wDp >= 230 && tier != SizeTier.SMALL
+        val chip24 = !hide24hChip(size)
+        val chipsDp = when { show1h -> 150; chip24 -> 80; else -> 0 }
+        val tierSp = when {
             tier == SizeTier.FULL -> 40f
+            tier == SizeTier.SMALL -> 22f
             else -> 28f
-        })
+        }
+        val family = WidgetFonts.of(cfg.font).family ?: VisualStyle.of(cfg.style).fontFamily
+        sink.textSizeSp(WIds.s_price, fitPriceSp(Format.priceFor(a, price), size.wDp - 26 - chipsDp, tierSp, family, TextSizes.scale(cfg.textSize)))
 
         val c1h = prefs.q1h(a.key); val c24 = prefs.q24h(a.key); val c7 = prefs.q7d(a.key)
-        val show1h = size.wDp >= 230 && tier != SizeTier.SMALL
         sink.visible(WIds.s_c1h, show1h)
+        sink.visible(WIds.s_c24h, chip24)
         sink.text(WIds.s_c1h, "1ч " + Format.percent(c1h))
         sink.textColor(WIds.s_c1h, pctColor(c1h, theme))
         sink.text(WIds.s_c24h, "24ч " + Format.percent(c24))
@@ -175,7 +281,8 @@ object CoinWidgetRenderer {
             sink.text(WIds.s_pnl, Format.pnlLine(pnl))
             sink.textColor(WIds.s_pnl, if (pnl.usd >= 0) theme.up else theme.down)
             val qty = pos.effectiveQty
-            val meta = "вход " + Format.priceFor(a, pos.entry) + " · " + Format.qty(roundQty(qty)) + " " + a.ticker +
+            val entryText = Format.priceFor(a, pos.entry).let { if (pos.entry >= 1000) it.substringBefore(',') else it }
+            val meta = "вход " + entryText + " · " + Format.qty(roundQty(qty)) + " " + a.ticker +
                 (if (pos.mode == PositionMode.AMOUNT) " · " + Format.qty(pos.amount) + " " + pos.fiat.code else "")
             sink.text(WIds.s_meta, meta)
             sink.textColor(WIds.s_meta, theme.textSecondary)
@@ -190,8 +297,11 @@ object CoinWidgetRenderer {
         if (show24) {
             val bmpScale = densityScale(context)
             val charts = (if (show7dChart) 2 else 1)
-            val cw = ((size.wDp - 32) / charts * bmpScale).toInt().coerceIn(40, 700)
-            val ch = ((size.hDp - 110).coerceIn(24, 400) * bmpScale).toInt().coerceIn(20, 500)
+            var cw = ((size.wDp - 32) / charts * bmpScale).toInt().coerceIn(40, 700)
+            var ch = ((size.hDp - 110).coerceIn(24, 400) * bmpScale).toInt().coerceIn(20, 500)
+            // лимит памяти: все графики вместе не больше остатка бюджета (ARGB_8888 = 4 байта/пиксель)
+            val fitted = fitPixels(cw, ch, chartBudget / 4 / charts)
+            cw = fitted.first; ch = fitted.second
             sink.image(WIds.s_spark24, spark(prefs.quoteCloses(a.key, false), cw, ch, bmpScale, theme))
             if (show7dChart) sink.image(WIds.s_spark7, spark(prefs.quoteCloses(a.key, true), cw, ch, bmpScale, theme))
         }
@@ -201,7 +311,8 @@ object CoinWidgetRenderer {
 
     private fun bindRows(context: Context, sink: WidgetSink, cfg: WidgetConfig, size: WidgetSize, theme: StyleTheme) {
         val prefs = Prefs(context)
-        val slots = cfg.slots.take(10)
+        // закреплённые слоты — вверху
+        val slots = cfg.slots.take(10).pinnedFirst()
         val n = slots.size
         val tier = size.tier
         val terminal = theme.style == VisualStyle.TERMINAL
@@ -247,32 +358,32 @@ object CoinWidgetRenderer {
             } else sink.visible(r.sub, false)
 
             sink.text(r.price, Format.priceFor(a, prefs.qPrice(a.key)))
-            sink.textColor(r.price, theme.textPrimary)
+            sink.textColor(r.price, flashColor(a.key, theme) ?: theme.textPrimary)
             // размер подбирает autoSize в разметке (цена не должна налезать на соседние колонки)
 
             sink.visible(r.h1, show1h)
             val c1 = prefs.q1h(a.key)
             sink.text(r.h1, Format.percent(c1))
             sink.textColor(r.h1, pctColor(c1, theme))
-            sink.textSizeSp(r.h1, base - 1f)
+            // 1ч/24ч/7д подгоняет autoSize в разметке
 
             val c24 = prefs.q24h(a.key)
             sink.text(r.h24, Format.percent(c24))
             sink.textColor(r.h24, pctColor(c24, theme))
-            sink.textSizeSp(r.h24, base - 1f)
+
 
             sink.visible(r.d7, show7d)
             val c7 = prefs.q7d(a.key)
             sink.text(r.d7, Format.percent(c7))
             sink.textColor(r.d7, pctColor(c7, theme))
-            sink.textSizeSp(r.d7, base - 1f)
+
 
             val pnl = WidgetRegistry.slotPnl(prefs, slot)
             if (pnl == null) {
                 sink.text(r.pnl, "—")
                 sink.textColor(r.pnl, theme.textSecondary)
             } else {
-                val withPct = size.wDp >= 330
+                val withPct = size.wDp >= (if (inlineSpark) 480 else 400)
                 sink.text(r.pnl, Format.usdSigned(pnl.usd) + if (withPct) " (" + Format.percent(pnl.percent) + ")" else "")
                 sink.textColor(r.pnl, if (pnl.usd >= 0) theme.up else theme.down)
             }
@@ -299,6 +410,16 @@ object CoinWidgetRenderer {
     }
 
     // ---------------- helpers ----------------
+
+    @Volatile private var chartBudget = BITMAP_BUDGET_BYTES / 2
+
+    /** Уменьшает w×h с сохранением пропорций, чтобы w*h ≤ maxPixels. */
+    internal fun fitPixels(w: Int, h: Int, maxPixels: Long): Pair<Int, Int> {
+        val px = w.toLong() * h
+        if (px <= maxPixels || px <= 0) return w to h
+        val k = Math.sqrt(maxPixels.toDouble() / px)
+        return (w * k).toInt().coerceAtLeast(8) to (h * k).toInt().coerceAtLeast(8)
+    }
 
     private fun densityScale(context: Context) = context.resources.displayMetrics.density.coerceAtMost(1.5f)
 

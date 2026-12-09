@@ -167,7 +167,7 @@ object QuoteClient {
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "KriptoVidzhet/1.1 (Android)")
+            conn.setRequestProperty("User-Agent", "KriptoVidzhet/1.1.1 (Android)")
             val code = conn.responseCode
             val stream = if (code == 200) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }

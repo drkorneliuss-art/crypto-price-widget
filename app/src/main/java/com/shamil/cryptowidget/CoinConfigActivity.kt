@@ -45,6 +45,10 @@ class CoinConfigActivity : Activity() {
     private var colorPreset = ColorPresets.DEFAULT_ID
     private var customColor: Int? = null
     private var style = VisualStyles.DEFAULT_ID
+    private var font = WidgetFonts.STYLE_ID
+    private var textSize = TextSizes.DEFAULT
+    private var density = Densities.DEFAULT
+    private val fontChips = LinkedHashMap<String, TextView>()
     private val editors = ArrayList<SlotEditor>()
     private var suppressPresetCallback = false
 
@@ -69,6 +73,8 @@ class CoinConfigActivity : Activity() {
         val fx: EditText = view.findViewById(R.id.slot_fx)
         val longBtn: RadioButton = view.findViewById(R.id.slot_long)
         val derived: TextView = view.findViewById(R.id.slot_derived)
+        val pin: android.widget.CheckBox = view.findViewById(R.id.slot_pin)
+        val fav: TextView = view.findViewById(R.id.slot_fav)
         var asset: Asset = AssetCatalog.DEFAULT
         val chips = LinkedHashMap<String, TextView>()
     }
@@ -94,10 +100,14 @@ class CoinConfigActivity : Activity() {
         colorPreset = cfg.colorPreset
         customColor = cfg.customColor
         style = cfg.style
+        font = cfg.font
+        textSize = cfg.textSize
+        density = cfg.density
 
         setupSlotCount()
         rebuildSlotEditors()
         setupStyles()
+        setupTextOptions()
         setupColors()
         setupTransparency()
 
@@ -179,6 +189,14 @@ class CoinConfigActivity : Activity() {
             val e = SlotEditor(v)
             e.asset = slot.asset
             e.title.text = "Слот ${index + 1}"
+            e.pin.isChecked = slot.pinned
+            e.pin.visibility = if (slots.size > 1) View.VISIBLE else View.GONE
+            e.pin.setOnCheckedChangeListener { _, _ -> updatePreview() }
+            e.fav.setOnClickListener {
+                val now = Favorites.toggle(this, e.asset)
+                Toast.makeText(this, if (now) "${e.asset.ticker} — в избранном" else "${e.asset.ticker} убран из избранного", Toast.LENGTH_SHORT).show()
+                rebuildAllChips()
+            }
             buildAssetChips(e)
             // золото
             e.goldSource.check(if (slot.asset.source == PriceSource.FUTURES) R.id.slot_gold_fut else R.id.slot_gold_spot)
@@ -254,11 +272,25 @@ class CoinConfigActivity : Activity() {
         v.findViewById<RadioButton>(if (isLong) R.id.slot_long else R.id.slot_short).isChecked = true
     }
 
+    /** Перестраивает чипы во всех слотах (после изменения избранного). */
+    private fun rebuildAllChips() {
+        for (e in editors) {
+            e.assets.removeAllViews()
+            e.chips.clear()
+            buildAssetChips(e)
+        }
+    }
+
+    private fun chipKey(a: Asset) = if (a.gold) "GOLD" else a.key
+
     private fun buildAssetChips(e: SlotEditor) {
-        val options = AssetCatalog.TOP10 + listOf(AssetCatalog.GOLD_SPOT)
+        val favs = Favorites.list(this)
+        val favKeys = favs.map { chipKey(it) }.toSet()
+        val options = Favorites.quickPicks(favs)
         for (a in options) {
+            val star = if (chipKey(a) in favKeys) "★ " else ""
             val chip = TextView(this).apply {
-                text = if (a.gold) "Золото (XAU)" else a.ticker
+                text = star + if (a.gold) "Золото (XAU)" else a.ticker
                 textSize = 13f
                 setTextColor(Color.WHITE)
                 setPadding(dp(12), dp(7), dp(12), dp(7))
@@ -276,16 +308,18 @@ class CoinConfigActivity : Activity() {
                 updateAssetStatus(e)
                 updatePreview()
             }
-            e.chips[if (a.gold) "GOLD" else a.symbol] = chip
+            e.chips[chipKey(a)] = chip
             e.assets.addView(chip)
         }
         highlightChips(e)
     }
 
     private fun highlightChips(e: SlotEditor) {
-        val key = if (e.asset.gold) "GOLD" else e.asset.symbol
+        val key = chipKey(e.asset)
         for ((k, chip) in e.chips) chip.isSelected = k == key
         e.goldSource.visibility = if (e.asset.gold) View.VISIBLE else View.GONE
+        e.fav.text = if (Favorites.isFavorite(this, e.asset) ||
+            (e.asset.gold && Favorites.list(this).any { it.gold })) "★" else "☆"
     }
 
     private fun updateAssetStatus(e: SlotEditor) {
@@ -409,7 +443,7 @@ class CoinConfigActivity : Activity() {
                 // 0 = курс ещё не известен (будет получен при сохранении)
                 pos = pos.copy(mode = PositionMode.AMOUNT, amount = amount ?: 0.0, entry = en ?: 0.0, fiat = fiat, fxRate = fx ?: 0.0)
             }
-            result.add(Slot(e.asset, label, pos))
+            result.add(Slot(e.asset, label, pos, pinned = e.pin.isChecked && editors.size > 1))
         }
         slots = result
         return ok
@@ -468,6 +502,47 @@ class CoinConfigActivity : Activity() {
             (thumb.getChildAt(1) as TextView).setTextColor(theme.textPrimary)
             cell.setBackgroundResource(if (id == style) R.drawable.thumb_selected else 0)
             st.title
+        }
+    }
+
+    // ---------------- Шрифт, размер, отступы (v1.1.1) ----------------
+
+    private fun setupTextOptions() {
+        val row = findViewById<LinearLayout>(R.id.cfg_fonts)
+        row.removeAllViews()
+        fontChips.clear()
+        for (f in WidgetFonts.ALL) {
+            val chip = TextView(this).apply {
+                text = f.title
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                setPadding(dp(12), dp(7), dp(12), dp(7))
+                setBackgroundResource(R.drawable.chip_choice)
+                if (f.family != null) typeface = android.graphics.Typeface.create(f.family, android.graphics.Typeface.NORMAL)
+                setOnClickListener {
+                    font = f.id
+                    for ((k, c) in fontChips) c.isSelected = k == font
+                    updatePreview()
+                }
+            }
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.rightMargin = dp(6)
+            row.addView(chip, lp)
+            fontChips[f.id] = chip
+        }
+        for ((k, c) in fontChips) c.isSelected = k == font
+
+        val ts = findViewById<RadioGroup>(R.id.cfg_text_size)
+        ts.check(when (textSize) { "S" -> R.id.ts_s; "L" -> R.id.ts_l; else -> R.id.ts_m })
+        ts.setOnCheckedChangeListener { _, id ->
+            textSize = when (id) { R.id.ts_s -> "S"; R.id.ts_l -> "L"; else -> "M" }
+            updatePreview()
+        }
+        val den = findViewById<RadioGroup>(R.id.cfg_density)
+        den.check(when (density) { "compact" -> R.id.den_compact; "airy" -> R.id.den_airy; else -> R.id.den_normal })
+        den.setOnCheckedChangeListener { _, id ->
+            density = when (id) { R.id.den_compact -> "compact"; R.id.den_airy -> "airy"; else -> "normal" }
+            updatePreview()
         }
     }
 
@@ -587,7 +662,7 @@ class CoinConfigActivity : Activity() {
             fiat = fiat,
             fxRate = fx,
         )
-        Slot(e.asset, label, pos)
+        Slot(e.asset, label, pos, pinned = e.pin.isChecked && editors.size > 1)
     }
 
     private fun currentConfig(): WidgetConfig = WidgetConfig(
@@ -596,6 +671,9 @@ class CoinConfigActivity : Activity() {
         colorPreset = colorPreset,
         customColor = customColor,
         style = style,
+        font = font,
+        textSize = textSize,
+        density = density,
     )
 
     private fun updatePreview() {

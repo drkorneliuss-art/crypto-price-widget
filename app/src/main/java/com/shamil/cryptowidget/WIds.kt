@@ -5,6 +5,9 @@ class RowIds(val container: Int, val ticker: Int, val sub: Int, val price: Int, 
 
 object WIds {
     val widget_root = R.id.widget_root
+    val content = R.id.content
+    val fb_title = R.id.fb_title
+    val fb_body = R.id.fb_body
     val bg_image = R.id.bg_image
     val btn_edit = R.id.btn_edit
     val status_time = R.id.status_time
@@ -132,4 +135,12 @@ object WIds {
         RowIds(R.id.r8, R.id.r8_ticker, R.id.r8_sub, R.id.r8_price, R.id.r8_1h, R.id.r8_24h, R.id.r8_7d, R.id.r8_pnl, R.id.r8_spark),
         RowIds(R.id.r9, R.id.r9_ticker, R.id.r9_sub, R.id.r9_price, R.id.r9_1h, R.id.r9_24h, R.id.r9_7d, R.id.r9_pnl, R.id.r9_spark)
     )
+
+    /** Поля с autoSize в разметке строк: размер шрифта для них не масштабируется span'ом. */
+    val autoSizeIds: Set<Int> by lazy { rows.flatMap { listOf(it.price, it.h1, it.h24, it.d7, it.pnl) }.toSet() }
+}
+
+/** Sink без картинок — запасной вариант, если битмапы не проходят. */
+class NoImageSink(private val inner: WidgetSink) : WidgetSink by inner {
+    override fun image(id: Int, bmp: android.graphics.Bitmap) {}
 }

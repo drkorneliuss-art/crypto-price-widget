@@ -136,6 +136,36 @@ class Prefs(context: Context) {
 
     val fxFetchedMs: Long get() = sp.getLong("fx_time", 0L)
 
+    // ---------- v1.1.1: общие настройки ----------
+    /** Биржа-источник спотовых цен: binance / bybit / okx. */
+    var exchange: String
+        get() = Exchanges.normalize(sp.getString("exchange", Exchanges.DEFAULT))
+        set(v) = sp.edit().putString("exchange", Exchanges.normalize(v)).apply()
+
+    /** Короткая подсветка цены при обновлении. */
+    var refreshAnimation: Boolean
+        get() = sp.getBoolean("refresh_anim", true)
+        set(v) = sp.edit().putBoolean("refresh_anim", v).apply()
+
+    /** Тихий звук при обновлении (по умолчанию выключен). */
+    var refreshSound: Boolean
+        get() = sp.getBoolean("refresh_sound", false)
+        set(v) = sp.edit().putBoolean("refresh_sound", v).apply()
+
+    /** Биржа, с которой реально пришла цена актива. */
+    fun saveSourceUsed(key: String, exchangeId: String) { sp.edit().putString("q_src_$key", exchangeId).apply() }
+    fun sourceUsed(key: String): String = sp.getString("q_src_$key", "") ?: ""
+
+    /** Избранные активы (JSON-массив). */
+    var favoritesJson: String
+        get() = sp.getString("favorites", "[]") ?: "[]"
+        set(v) = sp.edit().putString("favorites", v).apply()
+
+    /** Алерты по цене (JSON-массив). */
+    var alertsJson: String
+        get() = sp.getString("alerts", "[]") ?: "[]"
+        set(v) = sp.edit().putString("alerts", v).commit().let { }
+
     companion object {
         val INTERVALS_SEC = listOf(30, 60, 120, 300, 600)
         const val DEFAULT_INTERVAL_SEC = 60

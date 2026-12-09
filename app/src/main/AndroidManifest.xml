@@ -18,6 +18,16 @@
         android:theme="@style/Theme.CryptoWidget">
 
         <activity
+            android:name=".AlertsActivity"
+            android:exported="false"
+            android:label="Алерты по цене" />
+
+        <activity
+            android:name=".PnlHistoryActivity"
+            android:exported="false"
+            android:label="История PNL" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop">

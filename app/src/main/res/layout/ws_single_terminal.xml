@@ -40,7 +40,7 @@
                 android:shadowColor="#66000000"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="BTC"
                 android:textColor="#FFFFFFFF"
                 android:textSize="15sp" />
@@ -60,9 +60,11 @@
                 android:textSize="10sp"
                 android:visibility="gone" />
 
-            <View
+            <!-- Распорка. ВАЖНО: в RemoteViews нельзя использовать обычный <View> —
+                 лаунчер не сможет загрузить виджет. Только разрешённые классы (TextView и т.п.). -->
+            <TextView
                 android:layout_width="0dp"
-                android:layout_height="0dp"
+                android:layout_height="1dp"
                 android:layout_weight="1" />
 
             <TextView
@@ -73,7 +75,7 @@
                 android:ellipsize="end"
                 android:fontFamily="monospace"
                 android:maxWidth="120dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="11sp"
                 android:visibility="gone" />
@@ -93,7 +95,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="+--------------------------------------+"
                 android:textColor="#6633FF66"
                 android:textSize="9sp" />
@@ -117,7 +119,7 @@
                 android:shadowColor="#66000000"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="—"
                 android:textColor="#FFFFFFFF"
                 android:textSize="28sp" />
@@ -189,7 +191,7 @@
                 android:shadowColor="#66000000"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#FF7BE3BB"
                 android:textSize="14sp" />
 
@@ -203,7 +205,7 @@
                 android:fontFamily="monospace"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="#CCFFFFFF"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -293,7 +295,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:gravity="end"
-            android:singleLine="true"
+            android:maxLines="1"
             android:textColor="#CCFFFFFF"
             android:textSize="10sp" />
     </LinearLayout>

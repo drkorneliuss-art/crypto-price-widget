@@ -45,7 +45,10 @@ class MainActivity : Activity() {
         GlassBlur.blurBackground(findViewById(R.id.bg_gradient), 20f)
 
         setupInterval()
+        setupSource()
         setupBattery()
+        findViewById<Button>(R.id.btn_alerts).setOnClickListener { startActivity(Intent(this, AlertsActivity::class.java)) }
+        findViewById<Button>(R.id.btn_pnl_history).setOnClickListener { startActivity(Intent(this, PnlHistoryActivity::class.java)) }
 
         findViewById<Button>(R.id.btn_refresh).setOnClickListener {
             it.isEnabled = false
@@ -190,6 +193,31 @@ class MainActivity : Activity() {
                 PriceRefreshService.reschedule(this)
                 updateIntervalNote()
             }
+        }
+    }
+
+    // ---------------- Биржа и эффекты (v1.1.1) ----------------
+
+    private fun setupSource() {
+        val group = findViewById<RadioGroup>(R.id.exchange_group)
+        val map = mapOf(Exchanges.BINANCE to R.id.ex_binance, Exchanges.BYBIT to R.id.ex_bybit, Exchanges.OKX to R.id.ex_okx)
+        group.check(map[prefs.exchange] ?: R.id.ex_binance)
+        group.setOnCheckedChangeListener { _, checkedId ->
+            val ex = map.entries.firstOrNull { it.value == checkedId }?.key ?: return@setOnCheckedChangeListener
+            if (ex != prefs.exchange) {
+                prefs.exchange = ex
+                PriceRefreshService.refreshNow(this)
+                Toast.makeText(this, "Источник: ${Exchanges.title(ex)}", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val anim = findViewById<android.widget.Switch>(R.id.sw_anim)
+        anim.isChecked = prefs.refreshAnimation
+        anim.setOnCheckedChangeListener { _, v -> prefs.refreshAnimation = v }
+        val sound = findViewById<android.widget.Switch>(R.id.sw_sound)
+        sound.isChecked = prefs.refreshSound
+        sound.setOnCheckedChangeListener { _, v ->
+            prefs.refreshSound = v
+            if (v) RefreshEffects.beep()
         }
     }
 
